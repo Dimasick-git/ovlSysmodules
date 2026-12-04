@@ -1,0 +1,39 @@
+# Author: Dimasick-git
+#
+# Раз в 6 часов: libs/libryazhahand -> вершина libryazhahand-deko, проверочная сборка,
+# ветка deko-sync и issue «ждёт проверки». В main не пушит — вливает пушер после прогона на консоли.
+# Логика общая для всех оверлеев: Dimasick-git/libryazhahand-deko/.github/workflows/bump-consumer.yml
+name: deko-sync
+
+on:
+  schedule:
+    - cron: '20 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      force-build:
+        description: Собрать, даже если deko не менялась
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: deko-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    uses: Dimasick-git/libryazhahand-deko/.github/workflows/bump-consumer.yml@main
+    with:
+      submodule-path: libs/libryazhahand
+      image: devkitpro/devkita64:latest
+      force-build: ${{ inputs.force-build == true }}
+      build: |
+        git clone --depth 1 --branch v4.12.0 https://github.com/switchbrew/libnx.git "$RUNNER_TEMP/libnx"
+        test "$(git -C "$RUNNER_TEMP/libnx" rev-parse HEAD)" = "7644c9b26099aa2d2145bc72a21ee24190e92085"
+        make -C "$RUNNER_TEMP/libnx" -j"$(nproc)"
+        make -C "$RUNNER_TEMP/libnx" install
+        python3 scripts/check_translation_lengths.py
+        make -j"$(nproc)"
