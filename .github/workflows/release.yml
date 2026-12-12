@@ -7,7 +7,7 @@ defaults:
 on:
   push:
     branches: ['**']
-    tags: ['v*', '*-deko3d']
+    tags: ['v*', '*-deko3d', '*-sys-quick']
   pull_request:
 
 permissions:
